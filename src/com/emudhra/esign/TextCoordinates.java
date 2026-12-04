@@ -148,7 +148,8 @@ class Program extends LocationTextExtractionStrategy {
     protected StringBuffer chunkText = new StringBuffer();
     protected List<TextRenderInfo> text = new ArrayList<>();
     private Float lastY = null;
-    private List<Integer> insertedSpacePositions = new ArrayList<>();
+    /** For each character of chunkText, the index of its glyph in text; -1 for an inserted line-break space. */
+    private List<Integer> textIndex = new ArrayList<>();
 
     public void beginTextBlock() {
     }
@@ -165,24 +166,32 @@ class Program extends LocationTextExtractionStrategy {
             float currentY = start.get(Vector.I2);
 
             if (lastY != null && Math.abs(currentY - lastY) > 2) {
-                insertedSpacePositions.add(this.chunkText.length());
                 this.chunkText.append(" ");
+                this.textIndex.add(-1);
             }
             lastY = currentY;
         }
 
-        this.text.addAll(charInfos);
-        this.chunkText.append(renderInfo.getText());
-    }
-
-    // Convert chunkText position to text list index by subtracting inserted spaces before that position
-    public int getTextListIndex(int chunkTextPosition) {
-        int adjustment = 0;
-        for (int spacePos : insertedSpacePositions) {
-            if (spacePos < chunkTextPosition) {
-                adjustment++;
+        // Build chunkText glyph by glyph. renderInfo.getText() can be longer than the glyph list
+        // (a Devanagari glyph often maps to 2-3 Unicode characters), which shifted every index after it.
+        for (TextRenderInfo c : charInfos) {
+            int glyph = this.text.size();
+            this.text.add(c);
+            String s = c.getText();
+            for (int k = 0; k < s.length(); k++) {
+                this.chunkText.append(s.charAt(k));
+                this.textIndex.add(glyph);
             }
         }
-        return chunkTextPosition - adjustment;
+    }
+
+    // Convert a chunkText position to its glyph's index in text; an inserted space maps to the next glyph
+    public int getTextListIndex(int chunkTextPosition) {
+        for (int i = chunkTextPosition; i < textIndex.size(); i++) {
+            if (textIndex.get(i) >= 0) {
+                return textIndex.get(i);
+            }
+        }
+        return text.size() - 1;
     }
 }
