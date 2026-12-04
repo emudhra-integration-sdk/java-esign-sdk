@@ -4,6 +4,7 @@ A Java SDK for eMudhra's Aadhaar-based and PAN-based eSign service. Implements *
 
 ## Table of Contents
 
+- [What's New in 5.13](#whats-new-in-513)
 - [What's New in 5.12](#whats-new-in-512)
 - [What's New in 5.11](#whats-new-in-511)
 - [What's New in 5.10](#whats-new-in-510)
@@ -36,6 +37,17 @@ A Java SDK for eMudhra's Aadhaar-based and PAN-based eSign service. Implements *
 - [Error Codes](#error-codes)
 - [Logging](#logging)
 - [Building from Source](#building-from-source)
+
+---
+
+## What's New in 5.13
+
+| Change | Where |
+|---|---|
+| **Content search lands on the found text in Hindi and ligature PDFs** — the signature box now sits on the searched text when the page has glyphs that stand for more or fewer than one character: Hindi/Devanagari conjuncts (प्र is one glyph but three characters), ligatures such as *fi*, *ti*, *ff* in PDFs made by Word or printed from a browser, and glyphs with no text. Before, the box drifted further down the page after each such glyph (for example onto a later signature row), and some searches failed with `IndexOutOfBoundsException` | [ContentSearch Mode](#contentsearch-mode) |
+
+Upgrading from 5.12 requires no code changes. PDFs without such glyphs get exactly the same
+coordinates as before.
 
 ---
 
@@ -111,7 +123,7 @@ Phase 2: User Authentication + getSigedDocument()
 ## Prerequisites
 
 - **Java 8** or higher
-- **eSignASPLibrary5_12.jar** (the SDK JAR from `dist/`)
+- **eSignASPLibrary5_13.jar** (the SDK JAR from `dist/`)
 - **All dependency JARs** from the `lib/` folder:
   - batik-all-1.13.jar
   - commons-io-2.4.jar
@@ -884,7 +896,7 @@ ContentSearch cs = new ContentSearch();
 cs.setSearchText("Signature of Applicant");
 cs.setHeight(60);   // signature box height
 cs.setWidth(120);    // signature box width
-cs.setOffset("10,5"); // x,y offset from found text
+cs.setOffset("10|5"); // "x|y" offset in points from the found text
 cs.setPosition(ContentSearch.Position.OBR); // Outer Bottom Right of found text
 
 eSignInput input = eSignInputBuilder.init()
@@ -2233,7 +2245,7 @@ ant clean jar
 
 The built JAR will be at:
 ```
-dist/eSignASPLibrary5_12.jar
+dist/eSignASPLibrary5_13.jar
 ```
 
 ### Common Build Errors
@@ -2261,4 +2273,4 @@ A JRE is installed instead of a JDK. Install JDK 8 or higher and ensure `JAVA_HO
 
 ### Using the JAR
 
-Once built, add `dist/eSignASPLibrary5_12.jar` and all JARs from the `lib/` folder to your project's classpath.
+Once built, add `dist/eSignASPLibrary5_13.jar` and all JARs from the `lib/` folder to your project's classpath.
