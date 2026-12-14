@@ -333,7 +333,7 @@ public final class eSignImplimentation {
 
                                             textLayerLines = new ArrayList<>();
                                             if (!eSignUtility.isNullOrEmpty(input.getAppearanceText())) {
-                                                for (String l : input.getAppearanceText().split("\n", -1)) {
+                                                for (String l : input.getAppearanceText().split("\r\n|\r|\n", -1)) {
                                                     if (!l.isEmpty()) textLayerLines.add(l);
                                                 }
                                             } else {
@@ -356,7 +356,7 @@ public final class eSignImplimentation {
                                         case OneLiner:
                                             textLayerLines = new ArrayList<>();
                                             if (input.getOneLiner() != null) {
-                                                for (String l : input.getOneLiner().split("\n", -1)) {
+                                                for (String l : input.getOneLiner().split("\r\n|\r|\n", -1)) {
                                                     if (!l.isEmpty()) textLayerLines.add(l);
                                                 }
                                             }
@@ -1300,15 +1300,20 @@ public final class eSignImplimentation {
         }
     }
 
+    /** Smallest font drawTextOnLayer2 shrinks to before it drops lines (pre-5.7 iText had no floor). */
+    private static final float MIN_LAYER2_FONT_SIZE = 1f;
+
     /**
      * Draws text lines directly on a signature layer2 PdfTemplate at the position
      * specified by contentPosition within the signature box.
      *
      * Text that fits the box is drawn exactly as before. Only when a line is wider
      * than the box, or the lines are taller than the box, are lines word-wrapped
-     * and the font reduced (an explicit font size is treated as the maximum; the
-     * floor is 4pt) so the block stays inside the box instead of being clipped,
-     * shrunk to an unreadable size by one long line, or losing lines.
+     * and the font reduced (an explicit font size is treated as the maximum) so the
+     * block stays inside the box instead of being clipped, shrunk to an unreadable
+     * size by one long line, or losing lines. The font goes below 4pt only when the
+     * text cannot fit at 4pt, as pre-5.7 versions did; lines are dropped only if it
+     * cannot fit even at MIN_LAYER2_FONT_SIZE.
      *
      * In legacy-layer (tick) mode the top 30% of the box is left free for the
      * viewer's validity header - the same TOP_SECTION split iText's own layer-2
@@ -1344,6 +1349,27 @@ public final class eSignImplimentation {
                 fontSize = Math.max(4f, ah / drawLines.size());
                 drawLines = wrapLines(bf, lines, fontSize, aw);
             }
+            // Still too tall at 4pt (long remarks): keep shrinking to the largest size
+            // that fits, as iText's own fitText did before 5.7, instead of cutting lines.
+            if (drawLines.size() * fontSize > ah + 0.01f) {
+                float lo = MIN_LAYER2_FONT_SIZE, hi = fontSize;
+                List<String> loLines = wrapLines(bf, lines, lo, aw);
+                if (loLines.size() * lo <= ah + 0.01f) {
+                    for (int k = 0; k < 30 && hi - lo > 0.01f; k++) {
+                        float mid = (lo + hi) / 2f;
+                        List<String> midLines = wrapLines(bf, lines, mid, aw);
+                        if (midLines.size() * mid <= ah + 0.01f) {
+                            lo = mid;
+                            loLines = midLines;
+                        } else {
+                            hi = mid;
+                        }
+                    }
+                }
+                fontSize = lo;
+                drawLines = loLines;
+            }
+            // Last resort only (text too long even at the minimum size).
             int maxLines = Math.max(1, (int) Math.floor((ah + 0.01f) / fontSize));
             if (drawLines.size() > maxLines) {
                 drawLines = new ArrayList<>(drawLines.subList(0, maxLines));
