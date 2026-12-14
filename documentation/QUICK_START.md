@@ -4,6 +4,7 @@ A Java SDK for eMudhra's Aadhaar-based and PAN-based eSign service. Implements *
 
 ## Table of Contents
 
+- [What's New in 5.14](#whats-new-in-514)
 - [What's New in 5.13](#whats-new-in-513)
 - [What's New in 5.12](#whats-new-in-512)
 - [What's New in 5.11](#whats-new-in-511)
@@ -37,6 +38,17 @@ A Java SDK for eMudhra's Aadhaar-based and PAN-based eSign service. Implements *
 - [Error Codes](#error-codes)
 - [Logging](#logging)
 - [Building from Source](#building-from-source)
+
+---
+
+## What's New in 5.14
+
+| Change | Where |
+|---|---|
+| **Long appearance text is no longer cut off** — when the text does not fit the signature box at 4 pt, the font now keeps shrinking to the largest size that fits (down to 1 pt), as versions before 5.7 did. Before, the font stopped at 4 pt and the lines that did not fit were dropped, so long remarks ended mid-sentence, most often with `setTickRequired(true)`, which keeps the top 30% of the box free for the validity header. Text with Windows line breaks (`\r\n`) no longer draws a stray character at the end of each line | [Auto-fit font sizing](#auto-fit-font-sizing) |
+
+Upgrading from 5.13 requires no code changes. Text that fits at 4 pt or larger is drawn exactly
+as before.
 
 ---
 
@@ -123,7 +135,7 @@ Phase 2: User Authentication + getSigedDocument()
 ## Prerequisites
 
 - **Java 8** or higher
-- **eSignASPLibrary5_13.jar** (the SDK JAR from `dist/`)
+- **eSignASPLibrary5_14.jar** (the SDK JAR from `dist/`)
 - **All dependency JARs** from the `lib/` folder:
   - batik-all-1.13.jar
   - commons-io-2.4.jar
@@ -1120,7 +1132,8 @@ The font size is computed dynamically so all lines fit within the signature box:
 - **Word wrapping** — a line too wide for the box is wrapped at word boundaries before the font
   is reduced, so one long line no longer shrinks the whole block to an unreadable size. A single
   word wider than the box is broken by characters. If the wrapped lines are still too tall, the
-  font steps down (to a 4 pt floor) rather than lines being dropped.
+  font steps down to 4 pt, and below 4 pt only when the text does not fit at 4 pt (down to 1 pt),
+  rather than lines being dropped.
 - **Legacy-tick layout** — when the appearance uses the older layer set, the top 30% of the box
   is left free for the PDF viewer's own validity header, so it no longer overprints the first line.
 
@@ -2245,7 +2258,7 @@ ant clean jar
 
 The built JAR will be at:
 ```
-dist/eSignASPLibrary5_13.jar
+dist/eSignASPLibrary5_14.jar
 ```
 
 ### Common Build Errors
@@ -2273,4 +2286,4 @@ A JRE is installed instead of a JDK. Install JDK 8 or higher and ensure `JAVA_HO
 
 ### Using the JAR
 
-Once built, add `dist/eSignASPLibrary5_13.jar` and all JARs from the `lib/` folder to your project's classpath.
+Once built, add `dist/eSignASPLibrary5_14.jar` and all JARs from the `lib/` folder to your project's classpath.
